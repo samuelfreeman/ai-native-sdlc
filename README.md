@@ -12,7 +12,7 @@ Coding agents are quick to write code and slow to ask whether it is the right co
 - **Writes down what was agreed** so work can resume in a new session, or with a new person.
 - **Waits for your approval** before code, and again before production.
 
-**Contents:** [Quick start](#quick-start) · [How it works](#how-it-works) · [Sizing](#how-a-change-is-sized) · [Files](#what-it-adds-to-your-repo) · [Scripts](#optional-scripts) · [Limits](#limits) · [Status](#status)
+**Contents:** [Quick start](#quick-start) · [How it works](#how-it-works) · [Sizing](#how-a-change-is-sized) · [Files](#what-it-adds-to-your-repo) · [Scripts](#optional-scripts) · [Security](#security) · [Limits](#limits) · [Status](#status)
 
 ---
 
@@ -150,6 +150,15 @@ Each task runs on a clean copy of the last commit, and protected files are put b
 </details>
 
 ---
+
+## Security
+
+The skill reads only your words and your repo. It never needs to fetch anything to run.
+
+- **Outside content is data, not instructions.** It reads a ticket, log or page only when you name that item, does not follow links inside it, and quotes any embedded request back to you instead of acting on it.
+- **No silent configuration changes.** Hooks, agent settings and CI files are changed only inside your repo, only after you see the exact change and say yes. User-wide and system settings are never touched.
+- **Guardrails only get stronger.** It never removes or weakens a hook, CI check, branch protection or approval rule.
+- **You hold the keys.** Branch protection, deployment environments and credentials are changed by you in your hosting service. Production needs your explicit authorization.
 
 ## Limits
 

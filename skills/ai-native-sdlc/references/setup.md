@@ -2,8 +2,11 @@
 
 1. Check the prerequisites below and say what is missing.
 2. Read the repo and existing process.
-3. Draft from real project details. Test it, including a case it should block.
-4. Say who approves it, where it is logged and how it is measured.
+3. Draft from real project details. Show the user the exact files and lines that would change, and how to undo them. Write them only after a clear yes.
+4. Test it, including a case it should block.
+5. Say who approves it, where it is logged and how it is measured.
+
+Follow "Configuration and production" in SKILL.md throughout: changes stay inside this repo, merge with what is there, and never weaken an existing hook, check or protection. Settings in the hosting service, such as branch protection and deployment environments, are changed by the user.
 
 | Practice | What it is | Needs first |
 |---|---|---|
@@ -18,11 +21,11 @@
 | Evals in CI | Real tasks rerun when agent configuration changes | CLAUDE.md, feedback loop |
 | PR review | REVIEW.md passes; a person still approves | CLAUDE.md |
 | CI/CD | Sandboxed agent that stops at the production gate | PR review, hooks |
-| Closing the loop | Monitoring starts Claude, which writes intent.md | intent, PR review, hooks, CI/CD |
+| Closing the loop | Monitoring starts a read-only Claude session that drafts intent.md for a person to review. Alert text is treated as data | intent, PR review, hooks, CI/CD |
 
 # Examples
 
-Starting points to adapt, not to paste blindly. Check the current docs: https://code.claude.com/docs/en/settings and https://code.claude.com/docs/en/hooks
+Starting points to adapt, not to paste blindly. Ask the user to check them against the current Claude Code documentation on settings and hooks.
 
 ## CLAUDE.md
 Run `/init`, then cut to about a page.
@@ -42,7 +45,7 @@ If a test fails, fix the code, not the test.
 Add a correction when the same mistake happens twice. Remove stale lines.
 
 ## Hook: protect tests during a bug fix
-Copy this skill's `scripts/protect-tests.sh` to `.claude/hooks/` and make it executable. It needs `jq`. Add to `.claude/settings.json`, merging with what is there:
+With the user's approval, copy this skill's `scripts/protect-tests.sh` to the project's `.claude/hooks/` and make it executable. It needs `jq`. Add this to the project's `.claude/settings.json` (never the user-wide one), merging with what is there and keeping every existing hook:
 ```json
 {
   "hooks": {
@@ -64,13 +67,13 @@ Copy this skill's `scripts/protect-tests.sh` to `.claude/hooks/` and make it exe
 **Limit:** it covers the file-editing tools, not shell commands such as `sed -i`. So also check in review that `git diff <test-commit> -- <test paths>` is empty.
 
 ## Production gate
-Do not rely on a hook that searches commands for words like "deploy": rewording gets round it. Put the gate where the agent has no control:
+Do not rely on a hook that searches commands for words like "deploy": rewording gets round it. Put the gate where the agent has no control. The user makes these changes in their hosting service; give them the steps:
 - Give the agent no production credentials.
 - Deploy only from CI, through a protected environment that waits for a named person. In GitHub Actions this is an environment with required reviewers; check that the plan and repo type support it.
 - Alone: name yourself as the reviewer, and make sure self-review is not blocked for that environment.
 - Block direct pushes to the main branch and require CI checks to pass. For a team, also require code owner approval.
 
-Test it by trying to deploy without approval.
+The user tests it with a deployment that changes nothing, such as a dry run, and confirms it stops at the approval step. The agent does not attempt a deployment to test the gate.
 
 ## REVIEW.md
 ```markdown
@@ -98,12 +101,12 @@ One file per task in `evals/`:
 - **check** decides pass or fail. It must fail before the agent starts, or the task proves nothing. For work where nothing should change, such as a refactor, add `"passes_before": true`.
 - **protect** lists everything the check relies on: tests, their settings and the build file. The runner puts these back to the committed version before checking, so the agent cannot pass by editing them. Use `[]` only if the check relies on no files in the repo.
 
-Copy `scripts/run-evals.sh` into the project and run `./run-evals.sh evals 80` (80 is the pass rate needed). It needs `git`, `jq` and Claude Code signed in, and it uses paid model calls. Each task runs on a clean copy of the last commit, so commit configuration changes first.
+With the user's approval, copy `scripts/run-evals.sh` into the project. The user runs `./run-evals.sh evals 80` (80 is the pass rate needed). It needs `git`, `jq` and Claude Code signed in, and it uses paid model calls. Each task runs on a clean copy of the last commit, so commit configuration changes first.
 
 Run only checks you wrote or reviewed, because the script executes them. In CI, run it on configuration changes and on a schedule, with a spending limit and in a sandbox.
 
 ## Verified approvals
-`scripts/approval.sh` lets a person approve a file in a way the agent does not do for them. Copy it to `changes/approval.sh`.
+`scripts/approval.sh` lets a person approve a file in a way the agent does not do for them. With the user's approval, copy it to `changes/approval.sh`.
 - The person runs `changes/approval.sh approve <file>` in their own terminal and types the word shown. It records the file's fingerprint, their name and the date.
 - Anyone can run `changes/approval.sh check <file>`. It fails if the file was never approved or has changed since.
 

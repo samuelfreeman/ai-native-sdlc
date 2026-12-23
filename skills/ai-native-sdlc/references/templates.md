@@ -11,7 +11,7 @@ Code owner:
 Release manager:
 Commands: test / build / lint
 Rules (security, compliance, brand, UX): where they live, or "none, using skill baseline"
-Source of truth: repo | Jira | other
+Source of truth: repo (other tools link here)
 Updated: YYYY-MM-DD
 ```
 
