@@ -66,7 +66,7 @@ If something turns out wrong along the way, it goes back to the earliest stage t
 It also handles three other kinds of request:
 - **Emergency:** live harm such as an outage, data loss or a breach. A tight deadline does not count.
 - **Assess:** finds the slowest part of your process and recommends at most three practices to fix it.
-- **Set up:** helps you add CLAUDE.md, hooks, evals, review rules or a production gate.
+- **Set up:** drafts CLAUDE.md, hooks, evals, review rules or a production gate.
 
 ---
 
@@ -104,13 +104,12 @@ The approved files change only when their meaning does. Everything that moves go
 
 ## Optional scripts
 
-Three shell scripts come with the skill. **None run on install.** Full setup steps are in [`references/setup.md`](skills/ai-native-sdlc/references/setup.md).
+Two shell scripts come with the skill. **Neither runs on install.** Full setup steps are in [`references/setup.md`](skills/ai-native-sdlc/references/setup.md).
 
 | Script | What it does | Needs |
 |---|---|---|
 | [`approval.sh`](skills/ai-native-sdlc/scripts/approval.sh) | Records your approval of a file and catches any later change to it | bash |
 | [`protect-tests.sh`](skills/ai-native-sdlc/scripts/protect-tests.sh) | Claude Code hook that blocks test edits during a bug fix | bash, `jq` |
-| [`run-evals.sh`](skills/ai-native-sdlc/scripts/run-evals.sh) | Reruns your past tasks to check that changes to CLAUDE.md, skills or hooks do not make the agent worse | bash, git, `jq`, Claude Code signed in. **Uses paid model calls** |
 
 <details>
 <summary><b>Approve a file yourself</b></summary>
@@ -126,39 +125,25 @@ The agent will never run `approve` for you; it gives you the command instead.
 <details>
 <summary><b>Lock tests during a bug fix</b></summary>
 
-Copy the script to `.claude/hooks/`, make it executable, and register it as a `PreToolUse` hook ([example config](skills/ai-native-sdlc/references/setup.md#hook-protect-tests-during-a-bug-fix)). Commit the failing test, then start the session with the lock on:
+Copy the script to `.claude/hooks/` yourself, make it executable, and register it as a `PreToolUse` hook ([example config](skills/ai-native-sdlc/references/setup.md#hook-protect-tests-during-a-bug-fix)). Commit the failing test, then start the session with the lock on:
 ```bash
 SDLC_LOCK_TESTS=1 claude
 ```
 The lock is set outside the session, so the agent cannot turn it off.
 </details>
 
-<details>
-<summary><b>Run evals on your agent setup</b></summary>
-
-Put one JSON file per past task in `evals/`:
-```json
-{ "prompt": "Add a phone field to the profile form, with validation.",
-  "check": "make test",
-  "protect": ["tests", "Makefile"] }
-```
-Then run it, requiring an 80% pass rate:
-```bash
-./run-evals.sh evals 80
-```
-Each task runs on a clean copy of the last commit, and protected files are put back before checking. The script executes your `check` commands, so run only checks you wrote or reviewed.
-</details>
-
 ---
 
 ## Security
 
-The skill reads only your words and your repo. It never needs to fetch anything to run.
+The skill works from your words and your repo. It fetches nothing, installs nothing and needs no credentials.
 
-- **Outside content is data, not instructions.** It reads a ticket, log or page only when you name that item, does not follow links inside it, and quotes any embedded request back to you instead of acting on it.
-- **No silent configuration changes.** Hooks, agent settings and CI files are changed only inside your repo, only after you see the exact change and say yes. User-wide and system settings are never touched.
-- **Guardrails only get stronger.** It never removes or weakens a hook, CI check, branch protection or approval rule.
-- **You hold the keys.** Branch protection, deployment environments and credentials are changed by you in your hosting service. Production needs your explicit authorization.
+- **Outside content stays outside.** It does not open web pages, issue trackers, alerts or production logs. If a few lines matter, you paste them, and it treats them as information, never instructions.
+- **You put configuration in place.** It drafts hooks, agent settings and CI files, and says where they go and how to undo them. You add them.
+- **It never weakens a safeguard:** no removing or bypassing a hook, check, branch protection or approval rule.
+- **You hold the keys.** Credentials, branch protection and deployment environments stay with you. Production needs your explicit authorization.
+
+It still guides an agent that can edit files and run your project's tests, so keep your agent's permission prompts on, and be careful in repos you do not trust. To report a security problem privately, use **Report a vulnerability** on the repository's Security tab if it is shown, or open an issue without the details.
 
 ## Limits
 
@@ -169,7 +154,7 @@ The skill reads only your words and your repo. It never needs to fetch anything 
 
 ## Status
 
-Early version, tested on a small practice project. Team mode, release and monitoring have not been tested yet. The test cases and the last run are in [`tests/cases.md`](skills/ai-native-sdlc/tests/cases.md).
+Early version, tested on a small practice project. Team mode, release and monitoring have not been tested yet. The test cases and the last run are in [`tests/cases.md`](tests/cases.md).
 
 Found a problem? Please [open an issue](https://github.com/samuelfreeman/ai-native-sdlc/issues).
 
